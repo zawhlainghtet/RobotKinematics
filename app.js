@@ -958,6 +958,14 @@ function buildTrajectoryPlayback3D() {
   return trajectoryPlayback3D.frames;
 }
 
+function prepareTrajectoryPlayback3DAtStart() {
+  trajectoryPlayback3D.frames = [];
+  trajectoryPlayback3D.index = 0;
+  const frames = buildTrajectoryPlayback3D();
+  if (frames.length) applyTrajectoryPlaybackFrame(0);
+  else update();
+}
+
 function stepTrajectoryPlayback3D() {
   if (!trajectoryPlayback3D.playing) return;
   if (trajectoryPlayback3D.index >= trajectoryPlayback3D.frames.length - 1) {
@@ -1381,7 +1389,7 @@ function buildReportData() {
     title: 'Robot Arm Simulator Report',
     generatedAt: new Date().toISOString(),
 	    status: $('statusText').textContent,
-	    appVersion: 'v61-ee-to-target-playback',
+	    appVersion: 'v62-start-to-end-playback',
     viewImage: captureViewImage(),
     ...data,
   };
@@ -1512,7 +1520,8 @@ function init() {
     const m = mode();
     if (m === 'DH' || m === 'IK3D') { buildDHTable(); buildDHSliders(); buildJointOutput(stateDH.jointCount); }
     else buildJointOutput(linkCount());
-    update();
+    if (m === 'IK3D') prepareTrajectoryPlayback3DAtStart();
+    else update();
   }));
 
   [...document.getElementsByName('linkCount')].forEach(el => el.addEventListener('change', () => {
@@ -1559,7 +1568,7 @@ function init() {
 	      if (id === 'trajSteps3DRange') $('trajSteps3DIn').value = event.target.value;
 	      if (id === 'trajSteps3DIn') $('trajSteps3DRange').value = clamp(Number(event.target.value) || 8, 8, 48);
 	      syncTrajectoryPlaybackControls();
-	      update();
+	      prepareTrajectoryPlayback3DAtStart();
 	    });
 	  });
   ['trajSpeed3DRange', 'trajSpeed3DIn'].forEach(id => {
