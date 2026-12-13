@@ -625,6 +625,30 @@ function buildJointOutput(count) {
   c.appendChild(errRow);
 }
 
+function renderIK3DTargetWarning(target, trajectoryStart) {
+  const warning = $('ik3DTargetWarning');
+  // Each standard DH link translates by sqrt(a² + d²), independent of theta.
+  const reachBound = trajectoryStart.reduce((sum, row) => sum + Math.hypot(row.a, row.d), 0);
+  const distance = Math.hypot(target.x, target.y, target.z);
+  let message = '';
+  if (distance > reachBound + 1e-8 * Math.max(1, reachBound)) {
+    message = '⚠ Target out of reach';
+  } else {
+    const plannedEnd = trajectoryPlayback3D.frames.at(-1);
+    const endpoint = plannedEnd && ['x', 'y', 'z'].every(axis => Math.abs(plannedEnd.waypoint[axis] - target[axis]) < 1e-8)
+      ? plannedEnd.ee
+      : (() => {
+          const trial = cloneDhParams(trajectoryStart);
+          solveIK3DOnParams(trial, target);
+          return fkDH(trial);
+        })();
+    if (Math.hypot(endpoint.x - target.x, endpoint.y - target.y, endpoint.z - target.z) >= 1) {
+      message = '⚠ Target not reached within tolerance';
+    }
+  }
+  if (warning.textContent !== message) warning.textContent = message;
+}
+
 function renderPositionError(error, warn = false) {
   const outside = warn && error >= 1;
   const value = warn && error < 1 && error.toFixed(2) === '1.00' ? '<1.00' : error.toFixed(2);
@@ -1165,6 +1189,7 @@ function update(preserveIKPose = false) {
         solveIK3D(target);
         syncDHTable();
       }
+      renderIK3DTargetWarning(target, trajectoryStart);
       targetMarker.visible = true;
       targetMarker.position.set(target.x, target.z, -target.y);
       const playbackPath = trajectoryPlayback3D.frames.map(frame => frame.ee);
