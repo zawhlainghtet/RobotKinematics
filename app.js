@@ -196,7 +196,10 @@ const DH_DEFAULTS = [
   { theta: 0,   d: 40,  a: 0,   alpha: 0   },
   { theta: 0,   d: 30,  a: 0,   alpha: 90  },
 ];
-const stateDH = { jointCount: 3, dh: DH_DEFAULTS.slice(0, 3).map(d => ({ ...d })) };
+const makeDefaultArm = () => ({ jointCount: 3, dh: cloneDhParams(DH_DEFAULTS.slice(0, 3)) });
+const armByMode = { DH: makeDefaultArm(), IK3D: makeDefaultArm() };
+let stateDH = armByMode.DH; // Active 3D arm; each mode owns its own rows.
+let ik3DInitialized = false;
 
 // ── DH Matrix Math ──
 function dhMat(thetaDeg, d, a, alphaDeg) {
@@ -641,6 +644,7 @@ function buildDHTable() {
   });
   tb.querySelectorAll('input').forEach(inp => inp.addEventListener('input', e => {
     const i = +e.target.dataset.i, p = e.target.dataset.p;
+    if (mode() === 'IK3D') invalidateIK3DPlayback();
     stateDH.dh[i][p] = Number(e.target.value) || 0;
     if (p === 'theta') { const r = $(`dhR${i}`), n = $(`dhN${i}`); if(r) r.value = stateDH.dh[i].theta; if(n) n.value = stateDH.dh[i].theta; }
     update();
@@ -1081,7 +1085,9 @@ function updateVisibility() {
   $('ik3DTargetPanel').style.display = isIK3D ? '' : 'none';
   $('ik3DTrajectoryPanel').style.display = isIK3D ? '' : 'none';
   $('dhJointAnglesPanel').style.display = isDH ? '' : 'none';
-  $('dhTransferPanel').style.display = isDH ? '' : 'none';
+  $('dhTransferPanel').style.display = is3D ? '' : 'none';
+  $('carryDhToIkBtn').hidden = !isDH;
+  $('carryIkToDhBtn').hidden = !isIK3D;
   $('panel2D').style.display = is3D ? 'none' : '';
   $('panel3D').style.display = is3D ? '' : 'none';
   $('endXMetric').style.display = isPositionIK ? 'none' : '';
@@ -1126,7 +1132,7 @@ function updateVisibility() {
   updateLearningGuide();
 }
 
-function update() {
+function update(preserveIKPose = false) {
   updateVisibility();
   const m = mode();
 
@@ -1139,6 +1145,10 @@ function update() {
       if (trajectoryPlayback3D.applyingFrame && trajectoryPlayback3D.frames.length) {
         const frame = trajectoryPlayback3D.frames[trajectoryPlayback3D.index];
         ikResult = { error: frame.error, converged: frame.converged };
+      } else if (preserveIKPose === true) {
+        const ee = fkDH(stateDH.dh);
+        const error = Math.hypot(ee.x - target.x, ee.y - target.y, ee.z - target.z);
+        ikResult = { error, converged: error < 1 };
       } else {
         ikResult = solveIK3D(target);
         syncDHTable();
@@ -1513,16 +1523,56 @@ function endCanvasPointer(e) {
   if (state.canvasPointers.size < 2) state.pinchStartDistance = 0;
 }
 
+function switchArmMode() {
+  stopTrajectoryPlayback3D();
+  const m = mode();
+  if (m !== 'DH' && m !== 'IK3D') {
+    buildJointOutput(linkCount());
+    update();
+    return;
+  }
+  stateDH = armByMode[m];
+  $('jointCountVal').textContent = stateDH.jointCount;
+  buildDHTable();
+  buildDHSliders();
+  buildJointOutput(stateDH.jointCount);
+  if (threeInit) buildArm3D();
+  if (m === 'IK3D' && !ik3DInitialized) {
+    ik3DInitialized = true;
+    prepareTrajectoryPlayback3DAtStart();
+  } else {
+    update(true);
+  }
+}
+
+function invalidateIK3DPlayback() {
+  stopTrajectoryPlayback3D();
+  trajectoryPlayback3D.frames = [];
+  trajectoryPlayback3D.index = 0;
+}
+
+function copyArmToMode(source, destination) {
+  const { jointCount, dh } = armByMode[source];
+  armByMode[destination] = { jointCount, dh: cloneDhParams(dh) };
+  if (destination === 'IK3D') {
+    invalidateIK3DPlayback();
+    const ee = fkDH(dh);
+    for (const axis of ['X', 'Y', 'Z']) {
+      const value = ee[axis.toLowerCase()];
+      $(axis.toLowerCase() + 'Target3D').value = value;
+      $('trajStart' + axis + '3D').value = value;
+    }
+    ik3DInitialized = true;
+  }
+  document.querySelector(`input[name="mode"][value="${destination}"]`).checked = true;
+  switchArmMode();
+  setStatus(destination === 'IK3D' ? 'Arm copied from DH to 3D IK' : 'Arm copied from 3D IK to DH');
+}
+
 function init() {
   buildJointOutput(linkCount());
 
-  [...document.getElementsByName('mode')].forEach(el => el.addEventListener('change', () => {
-    const m = mode();
-    if (m === 'DH' || m === 'IK3D') { buildDHTable(); buildDHSliders(); buildJointOutput(stateDH.jointCount); }
-    else buildJointOutput(linkCount());
-    if (m === 'IK3D') prepareTrajectoryPlayback3DAtStart();
-    else update();
-  }));
+  [...document.getElementsByName('mode')].forEach(el => el.addEventListener('change', switchArmMode));
 
   [...document.getElementsByName('linkCount')].forEach(el => el.addEventListener('change', () => {
     if (mode() !== 'DH' && mode() !== 'IK3D') { buildJointOutput(linkCount()); update(); }
@@ -1666,6 +1716,7 @@ function init() {
   // DH controls
   $('jointMinus').addEventListener('click', () => {
     if (stateDH.jointCount > 2) {
+      if (mode() === 'IK3D') invalidateIK3DPlayback();
       stateDH.jointCount--; stateDH.dh.pop();
       $('jointCountVal').textContent = stateDH.jointCount;
       buildDHTable(); buildDHSliders(); buildJointOutput(stateDH.jointCount);
@@ -1675,6 +1726,7 @@ function init() {
   });
   $('jointPlus').addEventListener('click', () => {
     if (stateDH.jointCount < 7) {
+      if (mode() === 'IK3D') invalidateIK3DPlayback();
       stateDH.jointCount++;
       stateDH.dh.push({ ...DH_DEFAULTS[stateDH.jointCount - 1] });
       $('jointCountVal').textContent = stateDH.jointCount;
@@ -1685,6 +1737,7 @@ function init() {
   });
 
   $('dhResetBtn').addEventListener('click', () => {
+    if (mode() === 'IK3D') invalidateIK3DPlayback();
     stateDH.jointCount = 3;
     stateDH.dh = DH_DEFAULTS.slice(0,3).map(d => ({...d}));
     $('jointCountVal').textContent = '3';
@@ -1693,17 +1746,11 @@ function init() {
     update();
   });
 
-  $('carryDhToIkBtn').addEventListener('click', () => {
-    const res = fkDH(stateDH.dh);
-    $('xTarget3D').value = res.x.toFixed(2);
-    $('yTarget3D').value = res.y.toFixed(2);
-    $('zTarget3D').value = res.z.toFixed(2);
-    document.querySelector('input[name="mode"][value="IK3D"]').checked = true;
-    buildDHTable(); buildDHSliders(); buildJointOutput(stateDH.jointCount);
-    update();
-  });
+  $('carryDhToIkBtn').addEventListener('click', () => copyArmToMode('DH', 'IK3D'));
+  $('carryIkToDhBtn').addEventListener('click', () => copyArmToMode('IK3D', 'DH'));
 
   document.querySelectorAll('[data-dh-preset]').forEach(b => b.addEventListener('click', () => {
+    if (mode() === 'IK3D') invalidateIK3DPlayback();
     const n = b.dataset.dhPreset;
     if (n === 'home') stateDH.dh.forEach(d => d.theta = 0);
     if (n === 'reach') stateDH.dh.forEach((d,i) => d.theta = [30,-15,10,0,25,-10][i]||0);
