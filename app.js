@@ -621,8 +621,22 @@ function buildJointOutput(count) {
   }
   const errRow = document.createElement('div');
   errRow.className = 'joint-row position-error-row';
-  errRow.innerHTML = `<span>Position Error</span><strong id="jointPositionError">0.00</strong>`;
+  errRow.innerHTML = `<span>Position Error</span><strong id="jointPositionError">0.00</strong><span id="jointPositionWarning" class="position-error-warning" role="status"></span>`;
   c.appendChild(errRow);
+}
+
+function renderPositionError(error, warn = false) {
+  const outside = warn && error >= 1;
+  const value = warn && error < 1 && error.toFixed(2) === '1.00' ? '<1.00' : error.toFixed(2);
+  for (const id of ['errorMetric', 'jointPositionError']) {
+    const el = $(id);
+    if (!el) continue;
+    el.textContent = value;
+    el.classList.toggle('position-error-outside', outside);
+  }
+  const warning = $('jointPositionWarning');
+  const message = outside ? '⚠ Outside tolerance' : '';
+  if (warning && warning.textContent !== message) warning.textContent = message;
 }
 
 function syncSlider(id, v) { $(`${id}In`).value = v; $(`${id}Range`).value = v; }
@@ -1139,18 +1153,16 @@ function update(preserveIKPose = false) {
   if (m === 'DH' || m === 'IK3D') {
     if (!threeInit) { init3D(); threeInit = true; buildArm3D(); }
     let ikResult = null;
+    let errorReference = null;
     if (m === 'IK3D') {
       const target = { x:numVal('xTarget3D'), y:numVal('yTarget3D'), z:numVal('zTarget3D') };
       const trajectoryStart = cloneDhParams(stateDH.dh);
+      errorReference = target;
       if (trajectoryPlayback3D.applyingFrame && trajectoryPlayback3D.frames.length) {
         const frame = trajectoryPlayback3D.frames[trajectoryPlayback3D.index];
-        ikResult = { error: frame.error, converged: frame.converged };
-      } else if (preserveIKPose === true) {
-        const ee = fkDH(stateDH.dh);
-        const error = Math.hypot(ee.x - target.x, ee.y - target.y, ee.z - target.z);
-        ikResult = { error, converged: error < 1 };
-      } else {
-        ikResult = solveIK3D(target);
+        errorReference = frame.waypoint;
+      } else if (preserveIKPose !== true) {
+        solveIK3D(target);
         syncDHTable();
       }
       targetMarker.visible = true;
@@ -1173,8 +1185,11 @@ function update(preserveIKPose = false) {
     $('endX').textContent = res.x.toFixed(2);
     $('endY').textContent = res.y.toFixed(2);
     $('endZ').textContent = res.z.toFixed(2);
-    $('errorMetric').textContent = ikResult ? ikResult.error.toFixed(2) : '0.0';
-    if ($('jointPositionError')) $('jointPositionError').textContent = ikResult ? ikResult.error.toFixed(2) : '0.00';
+    if (errorReference) {
+      const error = Math.hypot(res.x - errorReference.x, res.y - errorReference.y, res.z - errorReference.z);
+      ikResult = { error, converged: error < 1 };
+    }
+    renderPositionError(ikResult?.error ?? 0, m === 'IK3D');
     const maxR = stateDH.dh.reduce((s,d) => s + Math.abs(d.a) + Math.abs(d.d), 0);
     $('reachMetric').textContent = `0-${maxR.toFixed(0)}`;
 
@@ -1251,8 +1266,7 @@ function update(preserveIKPose = false) {
   const err = tgt ? Math.hypot(end.x - tgt.x, end.y - tgt.y) : 0;
   $('endX').textContent = end.x.toFixed(1);
   $('endY').textContent = end.y.toFixed(1);
-  $('errorMetric').textContent = err.toFixed(2);
-  if ($('jointPositionError')) $('jointPositionError').textContent = err.toFixed(2);
+  renderPositionError(err);
   const mx = lv.reduce((s,v)=>s+v,0);
   const mn = Math.max(0, Math.max(...lv) - (mx - Math.max(...lv)));
   $('reachMetric').textContent = `${mn.toFixed(0)}-${mx.toFixed(0)}`;

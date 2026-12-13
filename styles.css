@@ -535,6 +535,10 @@ canvas {
   color: var(--ink);
 }
 .position-error-row strong { color: var(--teal); }
+.position-error-row strong.position-error-outside, .metric strong.position-error-outside, .position-error-warning { color: #b42318; }
+.position-error-warning:not(:empty) { grid-column: 1 / -1; flex-basis: 100%; font-size: 0.78rem; font-weight: 700; }
+.position-error-warning:empty { display: none; }
+.position-error-row { flex-wrap: wrap; }
 
 .matrix-display {
   background: var(--panel-soft);
