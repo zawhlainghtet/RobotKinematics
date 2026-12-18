@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Use Kinematics Lab | Robot Arm Simulator</title>
+<meta name="description" content="Learn standard DH forward kinematics and position-only 3D inverse kinematics with a hands-on robot arm exercise.">
+<link rel="canonical" href="https://robotkinematics.study/guide.html">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f8fc;color:#17233b;font:1rem/1.65 system-ui,sans-serif}
+main,footer{max-width:48rem;margin:auto;padding:1.25rem}
+header{padding:1rem 0} h1,h2{line-height:1.2} h1{font-size:clamp(2rem,6vw,3rem);margin:.3em 0}
+a{color:#17499a;text-underline-offset:.2em} a:focus-visible{outline:3px solid #17499a;outline-offset:3px}
+section{background:#fff;border:1px solid #d9e2ee;border-radius:1rem;padding:clamp(1rem,4vw,2rem);margin:1rem 0}
+h2{margin-top:0} li+li{margin-top:.6rem}
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="Main navigation"><a href="./">← Open Robot Arm Simulator</a></nav>
+<header>
+<p>Kinematics Lab</p>
+<h1>How to Use the Robot Arm Simulator</h1>
+<p>Move the joints to see where the arm ends up, or give the solver a point and watch it work backward to find joint angles.</p>
+</header>
+<section>
+<h2>DH vs. 3D IK</h2>
+<p><strong>DH mode answers “Where does this pose put the tool tip?”</strong> Each row describes one joint using standard Denavit–Hartenberg parameters: θ is the joint angle, d is the offset along the previous Z axis, a is the link length along the next X axis, and α is the twist about that X axis. Change θ with a joint slider and the simulator recomputes the end-effector position. Change a, d, or α to change the arm geometry itself.</p>
+<p><strong>IK 3D answers “How can the arm reach this XYZ point?”</strong> The target is the requested destination; the end effector is the arm's actual tool tip. The solver adjusts joint angles to reduce the distance between them. It does not constrain the tool's orientation. Switching modes keeps the arms separate; use a <strong>Copy Arm</strong> button when you want to transfer the geometry and pose.</p>
+</section>
+<section>
+<h2>Worked example: test the arm's reach</h2>
+<ol>
+<li>Open the simulator, choose <strong>DH</strong>, and select <strong>Home</strong> under <strong>Presets</strong>. Move the first joint angle and watch how the tool tip moves. Select <strong>Home</strong> again to restore the zero-angle pose.</li>
+<li>Click <strong>Copy Arm to 3D IK</strong>. This opens IK 3D and sets the target to the copied pose's end-effector position. The starting position error should be near zero.</li>
+<li>Under <strong>3D Position Target</strong>, set <strong>X to 10000</strong> and leave Y and Z unchanged. With the default arm, you should see <strong>Target out of reach</strong>. The solver cannot make the links longer.</li>
+<li>Restore the original X value, or go back to DH and copy the Home pose again. The out-of-reach warning should clear. For another experiment, change the target by a small amount and use <strong>Play</strong> to preview the path; compare the end effector with the target.</li>
+</ol>
+<p><strong>Reading the warnings:</strong> “Target out of reach” means the point is beyond the arm's maximum reach bound. “Target not reached within tolerance” means the solver did not get close enough; that is not proof that no solution exists. Check the position error and try a nearby target or a different starting pose.</p>
+</section>
+</main>
+<footer><a href="./">Simulator</a> · <a href="./privacy.html">Privacy Policy</a></footer>
+</body>
+</html>
