@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1621791755061317" crossorigin="anonymous"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Use Kinematics Lab | Robot Arm Simulator</title>
 <meta name="description" content="Learn standard DH forward kinematics and position-only 3D inverse kinematics with a hands-on robot arm exercise.">
@@ -29,6 +30,21 @@ h2{margin-top:0} li+li{margin-top:.6rem}
 <h2>DH vs. 3D IK</h2>
 <p><strong>DH mode answers “Where does this pose put the tool tip?”</strong> Each row describes one joint using standard Denavit–Hartenberg parameters: θ is the joint angle, d is the offset along the previous Z axis, a is the link length along the next X axis, and α is the twist about that X axis. Change θ with a joint slider and the simulator recomputes the end-effector position. Change a, d, or α to change the arm geometry itself.</p>
 <p><strong>IK 3D answers “How can the arm reach this XYZ point?”</strong> The target is the requested destination; the end effector is the arm's actual tool tip. The solver adjusts joint angles to reduce the distance between them. It does not constrain the tool's orientation. Switching modes keeps the arms separate; use a <strong>Copy Arm</strong> button when you want to transfer the geometry and pose.</p>
+</section>
+<section>
+<h2>Forward kinematics with two links</h2>
+<p>Forward kinematics (FK) predicts the tool-tip position from known joint angles. For a planar arm with link lengths L1 and L2 and joint angles θ1 and θ2, measured relative to the preceding link, the position is x = L1 cos θ1 + L2 cos(θ1 + θ2) and y = L1 sin θ1 + L2 sin(θ1 + θ2).</p>
+<p>For example, let both links be 100 units long, θ1 = 0° and θ2 = 90°. The first link ends at (100, 0), and the second points upward, so the tip is at (100, 100). In the 2D simulator, choose two links, enter these lengths and angles, and compare the displayed position. Units are consistent: if lengths are in millimetres, coordinates are in millimetres too.</p>
+</section>
+<section>
+<h2>Inverse kinematics and reachable targets</h2>
+<p>Inverse kinematics (IK) starts with a desired position and seeks joint angles that reach it. A target can have more than one solution. For example, a two-link arm can often reach the same point with its elbow bent in either direction. Some targets are unreachable because they lie outside the arm's reach or inside a region the links cannot reach.</p>
+<p>Try moving a 2D target within the arm's reach, then move it beyond the combined length of the links. Compare the target with the actual tip and the displayed error. An iterative 3D solver may also stop short because of its starting pose or numerical limits, so a remaining error does not by itself prove that a target is unreachable.</p>
+</section>
+<section>
+<h2>Singularities and the Jacobian</h2>
+<p>The Jacobian relates small changes in joint angles to small changes in the tool-tip position. At a singularity, the arm loses the ability to move immediately in at least one direction. A fully stretched planar arm is a common example: small joint rotations move the tip mainly sideways, with very little movement along the arm.</p>
+<p>In the simulator, slowly straighten a planar arm and watch the singularity indicator. Bend a joint slightly and compare the warning. Near a singularity, a small requested movement can require large angle changes, and numerical IK may become less stable. Treat warnings as a cue to inspect the pose and error rather than as a prediction of real robot safety.</p>
 </section>
 <section>
 <h2>Worked example: test the arm's reach</h2>
