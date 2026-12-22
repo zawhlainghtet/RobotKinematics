@@ -21,6 +21,9 @@ Required root files:
 - `app.js`
 - `styles.css`
 - `favicon.svg`
+- `ads.txt`
+- `guide.html`
+- `privacy.html`
 - `robots.txt`
 - `sitemap.xml`
 - `googlea367074742ab2e86.html` when Google verification is needed
