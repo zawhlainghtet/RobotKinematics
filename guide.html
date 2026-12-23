@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1621791755061317" crossorigin="anonymous"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How to Use Kinematics Lab | Robot Arm Simulator</title>
-<meta name="description" content="Learn standard DH forward kinematics and position-only 3D inverse kinematics with a hands-on robot arm exercise.">
+<title>Robot Arm Kinematics Guide | FK, IK and DH Parameters</title>
+<meta name="description" content="Learn robot arm forward and inverse kinematics, DH parameters, and singularities with practical simulator examples.">
 <link rel="canonical" href="https://robotkinematics.study/guide.html">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <style>
@@ -40,6 +40,9 @@ h2{margin-top:0} li+li{margin-top:.6rem}
 <h2>Inverse kinematics and reachable targets</h2>
 <p>Inverse kinematics (IK) starts with a desired position and seeks joint angles that reach it. A target can have more than one solution. For example, a two-link arm can often reach the same point with its elbow bent in either direction. Some targets are unreachable because they lie outside the arm's reach or inside a region the links cannot reach.</p>
 <p>Try moving a 2D target within the arm's reach, then move it beyond the combined length of the links. Compare the target with the actual tip and the displayed error. An iterative 3D solver may also stop short because of its starting pose or numerical limits, so a remaining error does not by itself prove that a target is unreachable.</p>
+<h3>Two solutions for one target</h3>
+<p>With two 100-unit links, the target (100, 100) has two example solutions: θ1 = 0° and θ2 = 90°, or θ1 = 90° and θ2 = −90°. In the first pose the elbow is at (100, 0); in the second it is at (0, 100). Both put the tip at the same target. Joint limits, obstacles, and solver settings can affect which solution is available.</p>
+<p>The target (250, 0) is beyond this arm's maximum reach of 200 units. At (200, 0), the links are fully extended and the pose is singular. Comparing these targets illustrates why an arm can reach a boundary point yet still have limited motion there.</p>
 </section>
 <section>
 <h2>Singularities and the Jacobian</h2>
